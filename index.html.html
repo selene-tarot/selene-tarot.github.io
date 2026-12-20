@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор стоимости расклада</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// Цены и доплаты
+const PRICES = {
+  base: [0, 500, 850, 1100, 1400, 1700, 2000, 2300, 2600, 2900, 3200, 3500, 3800],
+  single: 500, textRate: 0.20, urgentRate: 0.30, followUp: 250, rounding: 50
+};
+</script>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#FAF7F2;--card:#FFFFFF;--line:#E6DFD3;--ink:#2C2A29;--muted:#6E6964;--gold:#B5945B;--warm:#F3EDE4;--serif:'Cormorant Garamond',Georgia,serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55}
+.wrap{max-width:480px;margin:auto;padding:28px 16px 155px}
+header{text-align:center;margin:0 0 23px}
+.icon{width:26px;height:26px;fill:none;stroke:var(--gold);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header .icon{width:36px;height:36px;margin-bottom:4px}
+h1,h2,p{margin:0}
+h1{font:600 clamp(32px,8vw,42px)/1.02 var(--serif);letter-spacing:-.025em}
+h2{font:600 27px/1.1 var(--serif);margin-bottom:13px}
+.notice,.option,.slider-box{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px #49351b08}
+.notice{padding:16px;margin-bottom:12px;font-size:14px;color:var(--muted)}
+.notice.caution{background:var(--warm);border-color:var(--gold);display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
+section{margin-top:27px}
+.slider-box{padding:18px}
+.count{font:600 48px/1 var(--serif);color:var(--ink);text-align:center}
+input[type=range]{width:100%;margin:16px 0 3px;accent-color:var(--gold);cursor:pointer}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin-top:12px}
+.options{display:grid;gap:10px}
+.option{position:relative;display:flex;align-items:center;gap:12px;padding:15px;cursor:pointer;transition:border-color .15s,background .15s}
+.option:has(input:checked){border-color:var(--gold);background:#FBF6ED;box-shadow:0 0 0 1px var(--gold)}
+.option:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.option input{accent-color:var(--gold);width:18px;height:18px;flex:none;margin:0 0 0 auto}
+.option .label{flex:1;font-weight:600;line-height:1.35;font-size:14px}
+.option small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:4px}
+.rate{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:4px}
+.breakdown{border-top:1px solid var(--line);padding-top:12px;margin:17px 0 18px;font-size:13px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+footer{position:fixed;bottom:0;left:0;right:0;z-index:2;background:rgba(250,247,242,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px max(16px,calc((100vw - 448px)/2)) max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;box-shadow:0 -6px 16px #49351b08}
+.total-line{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1}
+.total-label{color:var(--muted);font-size:14px}
+#total{font:700 40px/1 var(--serif);white-space:nowrap}
+button{border:0;border-radius:12px;background:var(--gold);color:white;font:600 14px Inter,Arial,sans-serif;min-height:47px;max-width:230px;cursor:pointer;padding:10px 14px}
+button:hover{background:#96763F}
+select{width:100%;min-height:54px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:600 16px Inter,Arial,sans-serif;padding:0 14px;cursor:pointer}
+.hint{background:var(--warm);border-radius:12px;padding:12px;color:var(--muted)}
+#status{position:fixed;bottom:85px;left:16px;right:16px;text-align:center;background:var(--card);border-radius:8px}
+#status:empty{display:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#status{font-size:12px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5Z"/><path d="m17 3 .7 2.3L20 6l-2.3.7L17 9l-.7-2.3L14 6l2.3-.7Z"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.3 3 7.4 7.5 9.5 4.5-2.1 7.5-5.2 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-5"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-4 0h8"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m10 15 1-4 8-8 3 3-8 8-4 1Z"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></symbol>
+</svg>
+<div class="wrap">
+<header><svg class="icon" aria-hidden="true"><use href="#moon"/></svg><h1>Калькулятор стоимости расклада</h1></header>
+<p class="notice">Опишите вашу ситуацию своими словами — я помогу сформулировать точные вопросы для карт и согласую с вами их итоговое количество перед оплатой. Калькулятор поможет заранее рассчитать стоимость.</p>
+<div class="notice caution"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg><p>Обратите внимание: вопросы, связанные со здоровьем, беременностью, диагностикой заболеваний и темой смерти, я не рассматриваю.</p></div>
+<section>
+<h2><label for="count">Количество вопросов</label></h2>
+<div>
+<select id="count"></select>
+<p class="hint" id="saving" aria-live="polite"></p>
+</div>
+</section>
+<section>
+<h2 id="format-title">Формат ответа</h2>
+<div class="options" role="radiogroup" aria-labelledby="format-title">
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#mic"/></svg><span class="label">Голосовые сообщения + фото расклада<span class="rate">Базовая цена</span></span><input type="radio" name="format" value="voice" checked></label>
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg><span class="label">Подробный текстовый разбор + фото расклада<span class="rate">+20% к базовой цене</span></span><input type="radio" name="format" value="text"></label>
+</div>
+</section>
+<section>
+<h2 id="time-title">Срок выполнения</h2>
+<div class="options" role="radiogroup" aria-labelledby="time-title">
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span class="label">Обычная очередь — готовность в течение 3 дней<span class="rate">Без доплаты</span></span><input type="radio" name="time" value="normal" checked></label>
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#moon"/></svg><span class="label">Срочный расклад — в день обращения после 18:00<span class="rate">+30% к сумме</span><small>Доступно при согласовании запроса до 18:00</small></span><input type="radio" name="time" value="urgent"></label>
+</div>
+</section>
+<section>
+<h2>Дополнительная опция</h2>
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg><span class="label">Дополнительный уточняющий вопрос после расклада<span class="rate">+250 ₽</span></span><input id="extra" type="checkbox"></label>
+</section>
+<section class="breakdown" id="details" aria-label="Из чего сложилась цена" aria-live="polite"></section>
+<footer>
+<div class="total-line"><span class="total-label">Итоговая стоимость</span><strong id="total" aria-live="polite"></strong></div>
+<button id="copy" type="button">Скопировать расчёт</button>
+<p id="status" role="status"></p>
+</footer>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const money = n => new Intl.NumberFormat('ru-RU').format(n) + ' ₽';
+const selected = name => $('input[name="' + name + '"]:checked').value;
+const questionWord = n => n === 1 ? 'вопрос' : n >= 2 && n <= 4 ? 'вопроса' : 'вопросов';
+for(let n = 1; n < PRICES.base.length; n++){
+  const option = document.createElement('option');
+  option.value = n;
+  option.textContent = n + ' ' + questionWord(n) + ' — ' + money(PRICES.base[n]);
+  option.selected = n === 5;
+  $('#count').append(option);
+}
+let message = '', reset;
+function update(){
+  const n = Number($('#count').value);
+  const base = PRICES.base[n];
+  const text = selected('format') === 'text';
+  const urgent = selected('time') === 'urgent';
+  const extra = $('#extra').checked;
+  const textFee = text ? base * PRICES.textRate : 0;
+  const urgentFee = urgent ? (base + textFee) * PRICES.urgentRate : 0;
+  const extraFee = extra ? PRICES.followUp : 0;
+  const raw = base + textFee + urgentFee + extraFee;
+  const total = Math.round(raw / PRICES.rounding) * PRICES.rounding;
+  const saving = n * PRICES.single - base;
+  $('#saving').textContent = 'За 1 вопрос в пакете — ' + new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(base / n) + ' ₽. ' +
+    (saving > 0 ? 'Выгода на базовой цене — ' + money(saving) + '.' : 'Выгода — ' + money(0) + '.');
+  const rows = [['Базовая стоимость',base],['Текстовый разбор',textFee],['Срочность',urgentFee],['Уточняющий вопрос',extraFee]];
+  if(total !== raw) rows.push(['Округление',total - raw]);
+  $('#details').replaceChildren(...rows.filter((r,i) => i === 0 || r[1] !== 0).map(([label,value]) => {
+    const row = document.createElement('div'); row.className = 'row';
+    const a = document.createElement('span'); a.textContent = label;
+    const b = document.createElement('span'); b.textContent = money(value);
+    row.append(a,b); return row;
+  }));
+  $('#total').textContent = money(total);
+  message = ['Здравствуйте! Хочу описать свою ситуацию и согласовать точные вопросы для расклада.',
+    'Количество вопросов: ' + n,
+    'Формат: ' + (text ? 'Подробный текстовый разбор + фото расклада' : 'Голосовые сообщения + фото расклада'),
+    'Срок: ' + (urgent ? 'Срочный, после 18:00' : 'В течение 3 дней'),
+    'Уточняющий вопрос после расклада: ' + (extra ? 'Да' : 'Нет'),
+    ...rows.filter((r,i) => i === 0 || r[1] !== 0).map(([label,value]) => label + ': ' + money(value)),
+    'Итого: ' + money(total)].join('\n');
+  clearTimeout(reset); $('#copy').textContent = 'Скопировать расчёт'; $('#status').textContent = '';
+}
+document.querySelectorAll('input,select').forEach(el => el.addEventListener('input',update));
+$('#copy').addEventListener('click',async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(message); ok = true; } catch {
+    const area = document.createElement('textarea'); area.value = message;
+    area.style.position = 'fixed'; area.style.opacity = '0'; document.body.append(area);
+    area.select(); try { ok = document.execCommand('copy'); } catch {} area.remove();
+  }
+  if(ok){
+    $('#copy').textContent = '✓ Скопировано!';
+    clearTimeout(reset); reset = setTimeout(() => { $('#copy').textContent = 'Скопировать расчёт'; },3000);
+  } else {
+    $('#status').textContent = 'Не удалось скопировать. Разрешите доступ к буферу обмена в браузере.';
+  }
+});
+update();
+</script>
+</body>
+</html>
