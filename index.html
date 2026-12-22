@@ -29,6 +29,8 @@ h2{font:600 27px/1.1 var(--serif);margin-bottom:13px}
 .notice{padding:16px;margin-bottom:12px;font-size:14px;color:var(--muted)}
 .notice.caution{background:var(--warm);border-color:var(--gold);display:flex;gap:12px;align-items:flex-start;color:var(--ink)}
 section{margin-top:27px}
+details.info{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px;color:var(--ink)}
+details.info summary{cursor:pointer;font-weight:600} details.info p{margin-top:10px;font-size:14px}
 .slider-box{padding:18px}
 .count{font:600 48px/1 var(--serif);color:var(--ink);text-align:center}
 input[type=range]{width:100%;margin:16px 0 3px;accent-color:var(--gold);cursor:pointer}
@@ -70,8 +72,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 </svg>
 <div class="wrap">
 <header><svg class="icon" aria-hidden="true"><use href="#moon"/></svg><h1>Калькулятор стоимости расклада</h1></header>
-<p class="notice">Опишите вашу ситуацию своими словами — я помогу сформулировать точные вопросы для карт и согласую с вами их итоговое количество перед оплатой. Калькулятор поможет заранее рассчитать стоимость.</p>
+<p class="notice">Опишите вашу ситуацию своими словами — я помогу сформулировать точные вопросы для карт и согласую с вами их итоговое количество перед оплатой. Если вопрос включает несколько самостоятельных тем, мы заранее согласуем их количество и стоимость. Калькулятор поможет предварительно рассчитать стоимость.</p>
 <div class="notice caution"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg><p>Обратите внимание: вопросы, связанные со здоровьем, беременностью, диагностикой заболеваний и темой смерти, я не рассматриваю.</p></div>
+<details class="info"><summary>Что входит в расклад</summary><p>Трактовка каждой позиции и карты в контексте вопроса, связь карт между собой, общий вывод и практические рекомендации. Фото расклада включено в оба формата ответа.</p></details>
 <section>
 <h2><label for="count">Количество вопросов</label></h2>
 <div>
@@ -89,14 +92,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <section>
 <h2 id="time-title">Срок выполнения</h2>
 <div class="options" role="radiogroup" aria-labelledby="time-title">
-<label class="option"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span class="label">Обычная очередь — готовность в течение 3 дней<span class="rate">Без доплаты</span></span><input type="radio" name="time" value="normal" checked></label>
-<label class="option"><svg class="icon" aria-hidden="true"><use href="#moon"/></svg><span class="label">Срочный расклад — в день обращения после 18:00<span class="rate">+30% к сумме</span><small>Доступно при согласовании запроса до 18:00</small></span><input type="radio" name="time" value="urgent"></label>
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><span class="label">Обычная очередь — в течение 3 календарных дней<span class="rate">Без доплаты</span><small>С момента согласования вопросов и получения оплаты</small></span><input type="radio" name="time" value="normal" checked></label>
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#moon"/></svg><span class="label">Срочный расклад — в день обращения после 18:00 по Москве<span class="rate">+30% к базовой цене и доплате за текст</span><small>В заранее согласованное время. Вопросы согласованы и оплата получена до 18:00 по Москве. Возможность выполнения подтверждается отдельно.</small></span><input type="radio" name="time" value="urgent"></label>
 </div>
 </section>
 <section>
 <h2>Дополнительная опция</h2>
-<label class="option"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg><span class="label">Дополнительный уточняющий вопрос после расклада<span class="rate">+250 ₽</span></span><input id="extra" type="checkbox"></label>
+<label class="option"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg><span class="label">Дополнительный уточняющий вопрос после расклада<span class="rate">+250 ₽</span><small>Один вопрос по рассмотренной ситуации в течение 24 часов после получения расклада. При необходимости достаю дополнительные карты. Стоимость нового вопроса или отдельного расклада согласуем заранее.</small></span><input id="extra" type="checkbox"></label>
 </section>
+<details class="info"><summary>Как рассчитывается стоимость</summary><p>Текстовый разбор: +20% к базовой цене. Срочность: +30% к базовой цене и доплате за текст. Уточняющий вопрос добавляется отдельно. Итог округляется до ближайших 50 ₽.</p></details>
 <section class="breakdown" id="details" aria-label="Из чего сложилась цена" aria-live="polite"></section>
 <footer>
 <div class="total-line"><span class="total-label">Итоговая стоимость</span><strong id="total" aria-live="polite"></strong></div>
@@ -143,8 +147,8 @@ function update(){
   message = ['Здравствуйте! Хочу описать свою ситуацию и согласовать точные вопросы для расклада.',
     'Количество вопросов: ' + n,
     'Формат: ' + (text ? 'Подробный текстовый разбор + фото расклада' : 'Голосовые сообщения + фото расклада'),
-    'Срок: ' + (urgent ? 'Срочный, после 18:00' : 'В течение 3 дней'),
-    'Уточняющий вопрос после расклада: ' + (extra ? 'Да' : 'Нет'),
+    'Срок: ' + (urgent ? 'Срочный: в день обращения после 18:00 по Москве, в согласованное время; вопросы и оплата до 18:00, при подтверждении' : 'В течение 3 календарных дней после согласования вопросов и получения оплаты'),
+    'Уточняющий вопрос после расклада: ' + (extra ? 'Да, в течение 24 часов после получения расклада' : 'Нет'),
     ...rows.filter((r,i) => i === 0 || r[1] !== 0).map(([label,value]) => label + ': ' + money(value)),
     'Итого: ' + money(total)].join('\n');
   clearTimeout(reset); $('#copy').textContent = 'Скопировать расчёт'; $('#status').textContent = '';
